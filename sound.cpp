@@ -1,4 +1,5 @@
 #include "portaudio.h"
+#include <SFML/Graphics/RectangleShape.hpp>
 #include <atomic>
 #include <cstdint>
 #include <iostream>
@@ -111,7 +112,7 @@ uint8_t get_next_noteEvent_position(uint8_t index) {
 
 // Create a array of 16 voices
 Voice harmony[16] {};
-
+std::atomic<float> volume;
 
 // Adds a note when a new note is pressed
 int note_press(char note) {
@@ -177,13 +178,15 @@ static int MakeSound(const void *inputBuffer,
     for( i=0; i < framesPerBuffer; i++ )
     {
         float harmony_sum = 0;
+        float max_volume = 0;
         // get the current values for the wave
         for (int j=0; j < 16; j++) {
             Voice& currentVoice = harmony[j];
             if ( currentVoice.stage != envelopeStage::IDLE) {
                 harmony_sum += getSineSample(currentVoice.phase,currentVoice.envelope);
                 currentVoice.phase += currentVoice.phaseIncrement;
-
+                if (currentVoice.envelope > max_volume)
+                    max_volume = currentVoice.envelope;
                 if (currentVoice.phase > 1) {
                     currentVoice.phase -= 1;
                 }
@@ -214,6 +217,8 @@ static int MakeSound(const void *inputBuffer,
                 }
             }
         }
+        volume = max_volume;
+
         float sound;
 
         sound = harmony_sum*0.25f;
@@ -352,18 +357,19 @@ int start_program() {
 
         }
         window.clear(sf::Color::Black);
-        // if space is not pressed, clean the screen
-        if (note_pressed <= 0) {
-            note_pressed = 0;
-        }
-        // if space is pressed, create a green circle
-        else if (note_pressed > 0) {
-            sf::CircleShape shape(50.f);
-            shape.setFillColor(sf::Color(100, 250, 50));
-            shape.setPosition({80.f, 20.f});
-            window.draw(shape);
-        }
 
+        // outer rectangle
+        sf::RectangleShape rectangle({150.f, 50.f});
+        rectangle.setPosition({50.f,50.f});
+        rectangle.setOutlineThickness(3.0f);
+        rectangle.setFillColor({0,0,0,0});
+
+        // inner rectangle
+        sf::RectangleShape overlayRectangle({150.f*volume,50.f});
+        overlayRectangle.setPosition({50.f,50.f});
+
+        window.draw(overlayRectangle);
+        window.draw(rectangle);
         window.display();
     }
 
