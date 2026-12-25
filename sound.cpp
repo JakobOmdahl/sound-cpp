@@ -114,7 +114,7 @@ uint8_t get_next_noteEvent_position(uint8_t index) {
 // Create a array of 16 voices
 Voice harmony[16] {};
 std::atomic<float> volume;
-std::atomic<int> octave_shift = 0.0f;
+std::atomic<int> octave_shift = 0;
 
 // Adds a note when a new note is pressed
 int note_press(char note) {
@@ -340,11 +340,15 @@ int start_program() {
                     if (keyPressed->scancode == sf::Keyboard::Scancode::Space)
                         note_pressed ++;
 
-                    if (keyPressed->scancode == sf::Keyboard::Scancode::RShift)
-                        octave_shift ++;
+                    if (keyPressed->scancode == sf::Keyboard::Scancode::RShift) {
+                        if (octave_shift < 3)
+                            octave_shift ++;
+                    }
 
-                    if (keyPressed->scancode == sf::Keyboard::Scancode::LShift)
+                    if (keyPressed->scancode == sf::Keyboard::Scancode::LShift) {
+                        if (octave_shift > -2)
                         octave_shift --;
+                    }
                 }
             // checking to see if a key was released
             if (const auto* keyReleased = event->getIf<sf::Event::KeyReleased>())
