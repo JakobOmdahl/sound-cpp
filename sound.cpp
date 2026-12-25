@@ -1,5 +1,6 @@
 #include "portaudio.h"
 #include <SFML/Graphics/RectangleShape.hpp>
+#include <SFML/Window/Keyboard.hpp>
 #include <atomic>
 #include <cstdint>
 #include <iostream>
@@ -113,6 +114,7 @@ uint8_t get_next_noteEvent_position(uint8_t index) {
 // Create a array of 16 voices
 Voice harmony[16] {};
 std::atomic<float> volume;
+std::atomic<int> octave_shift = 0.0f;
 
 // Adds a note when a new note is pressed
 int note_press(char note) {
@@ -120,7 +122,7 @@ int note_press(char note) {
         Voice& currentVoice = harmony[i];
         if (currentVoice.stage == envelopeStage::IDLE) {
             currentVoice.id = note;
-            currentVoice.frequency = notes[note];
+            currentVoice.frequency = notes[note]*std::pow(2.0f,octave_shift);
             currentVoice.phase = 0;
             currentVoice.phaseIncrement = currentVoice.frequency/SAMPLE_RATE;
             currentVoice.envelope = 0.0f;
@@ -337,6 +339,12 @@ int start_program() {
                     // checking if the button pressed was space
                     if (keyPressed->scancode == sf::Keyboard::Scancode::Space)
                         note_pressed ++;
+
+                    if (keyPressed->scancode == sf::Keyboard::Scancode::RShift)
+                        octave_shift ++;
+
+                    if (keyPressed->scancode == sf::Keyboard::Scancode::LShift)
+                        octave_shift --;
                 }
             // checking to see if a key was released
             if (const auto* keyReleased = event->getIf<sf::Event::KeyReleased>())
